@@ -14,8 +14,8 @@ pre-commit:
     - name: format
       run: bun fmt --ignore-unknown {staged_files}
       stage_fixed: true
-    - name: gitleaks
-      run: gitleaks git --pre-commit --staged --no-banner --redact
+    - name: betterleaks
+      run: betterleaks git --pre-commit --staged --no-banner --redact
 
 pre-push:
   jobs:
