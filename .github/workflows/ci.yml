@@ -34,7 +34,7 @@ jobs:
           fi
 
       - name: Set up tools
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: bun
           # This job packs the artifact that the Release workflow publishes, so its tools never come from a cache.
@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Betterleaks
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: betterleaks
 
