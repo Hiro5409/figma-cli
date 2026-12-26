@@ -60,7 +60,7 @@
     "@mswjs/interceptors": "0.45.15",
     "@types/bun": "1.5.0",
     "@typescript-eslint/types": "8.77.0",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "msw": "3.0.13",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
