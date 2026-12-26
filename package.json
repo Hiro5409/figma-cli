@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
-    "@mswjs/interceptors": "0.45.15",
+    "@mswjs/interceptors": "0.45.16",
     "@types/bun": "1.5.0",
     "@typescript-eslint/types": "8.77.0",
     "knip": "6.57.0",
