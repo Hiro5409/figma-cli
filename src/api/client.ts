@@ -16,6 +16,7 @@ const REQUEST_TIMEOUT_MS = 120_000;
 const apiFetch = Object.assign(
   async (request: Parameters<typeof fetch>[0]) => {
     try {
+      const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       return await ky(request, {
         retry: {
           methods:
@@ -26,7 +27,9 @@ const apiFetch = Object.assign(
             return wait !== undefined && wait > MAX_RETRY_AFTER_SECONDS ? false : undefined;
           },
         },
-        timeout: REQUEST_TIMEOUT_MS,
+        // The SDK reads the body after fetch returns, so the deadline must outlive the headers.
+        signal: request instanceof Request ? AbortSignal.any([request.signal, deadline]) : deadline,
+        timeout: false,
         // A cross-origin redirect would forward X-Figma-Token, which fetch does not strip.
         redirect: "error",
       });

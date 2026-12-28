@@ -85,6 +85,8 @@ A plan access token, which commands such as `activity-log list` need, works thro
 
 Errors are one line of JSON on stderr with a stable `code`, the exit code, and `why` and `hint` fields. Reads are retried on transient failures. When Figma asks to wait more than a minute, the command fails at once with `RATE_LIMITED` and the wait in its hint.
 
+Each API request has a two-minute deadline, including retries and reading the response body.
+
 ## Calling from Agents
 
 ```bash
