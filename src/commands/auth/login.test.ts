@@ -5,7 +5,7 @@ import { HttpResponse } from "msw/http";
 import { useStoredToken } from "../../../test/config.ts";
 import { MOCK_TOKEN } from "../../../test/credentials.ts";
 import { createNetwork } from "../../../test/network.ts";
-import { loadConfig } from "../../config/config.ts";
+import { loadConfig, saveConfig } from "../../config/config.ts";
 import { loadCredentials, saveCredentials } from "../../config/credentials.ts";
 import { handleGetMe } from "../../types/figma/msw.gen.ts";
 import { login, type TokenInput } from "./login.ts";
@@ -44,9 +44,53 @@ function input(overrides: Partial<TokenInput>): TokenInput {
 const values = { replace: false, "set-default": false, "with-token": false };
 
 describe("auth login", () => {
-  test("verifies a piped token, then stores it with the account it belongs to", async () => {
+  test.each([
+    {
+      name: "the first login becomes the default",
+      stored: [],
+      active: "default",
+      expected: "work",
+    },
+    {
+      name: "adding a profile preserves the default",
+      stored: ["default"],
+      active: "default",
+      expected: "default",
+    },
+    {
+      name: "--set-default changes the default",
+      stored: ["default"],
+      active: "default",
+      expected: "work",
+      "set-default": true,
+    },
+    {
+      name: "a stale default falls back to the only stored profile",
+      stored: ["default"],
+      active: "missing",
+      expected: "default",
+    },
+    {
+      name: "--replace updates the stored token",
+      stored: ["work"],
+      active: "work",
+      expected: "work",
+      replace: true,
+    },
+  ])("$name", async (scenario) => {
+    saveCredentials(
+      directory,
+      Object.fromEntries(scenario.stored.map((profile) => [profile, MOCK_TOKEN])),
+    );
+    saveConfig(directory, { activeProfile: scenario.active, profiles: {} });
+
     const result = await login(
-      { ...values, profile: "work", "with-token": true },
+      {
+        profile: "work",
+        replace: scenario.replace ?? false,
+        "set-default": scenario["set-default"] ?? false,
+        "with-token": true,
+      },
       input({ stdin: () => Promise.resolve("figd_new\n") }),
     );
 
@@ -57,11 +101,13 @@ describe("auth login", () => {
       status: "ready",
     });
     expect(loadCredentials(directory).work).toEqual({ accessToken: "figd_new" });
-    expect(loadConfig(directory).profiles.work).toEqual({
+    const config = loadConfig(directory);
+    expect(config.profiles.work).toEqual({
       userId: "42",
       handle: "Ada",
       email: "ada@example.com",
     });
+    expect(config.activeProfile).toBe(scenario.expected);
   });
 
   test("stores nothing when Figma rejects the token", async () => {

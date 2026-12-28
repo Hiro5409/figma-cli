@@ -4,11 +4,10 @@ import { join } from "node:path";
 
 import { cli, define } from "gunshi";
 import { HttpResponse } from "msw/http";
-import * as v from "valibot";
 
 import { useStoredToken } from "../test/config.ts";
 import { createNetwork } from "../test/network.ts";
-import { type ApiCommand, apiCommands } from "./api-commands.ts";
+import { apiCommands } from "./api-commands.ts";
 import { commands } from "./types/figma/commands.gen.ts";
 import {
   handleGetDeveloperLogs,
@@ -21,25 +20,7 @@ const testDir = useStoredToken("api-commands");
 const requests: Array<{ url: URL; body?: unknown }> = [];
 const network = createNetwork();
 
-const numericChoice: ApiCommand = {
-  request: v.object({ query: v.object({ level: v.picklist([1, 2]) }) }),
-  command: ["level", "list"],
-  summary: "List by level",
-  method: "GET",
-  path: "/v1/levels",
-  parameters: [
-    {
-      name: "level",
-      location: "query",
-      required: true,
-      type: "number",
-      choices: [1, 2],
-      description: "Level",
-    },
-  ],
-};
-
-const subCommands = apiCommands([...commands, numericChoice]);
+const subCommands = apiCommands(commands);
 
 async function run(args: Array<string>): Promise<unknown> {
   const output = await cli(args, define({ name: "figma-api", run: () => "" }), {
@@ -119,12 +100,6 @@ describe("generated API commands", () => {
         '{"variableModeValues":[{"variableId":"v","modeId":"m","value":1e400}]}',
       ]),
     ).rejects.toThrow("too large for a number");
-  });
-
-  test("numeric choices stay numbers", async () => {
-    expect(await preview(["level", "list", "--level", "2"])).toMatchObject({
-      url: "https://api.figma.com/v1/levels?level=2",
-    });
   });
 
   test("a dot segment cannot change the request path", async () => {

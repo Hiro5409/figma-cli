@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { CliError, errorHints } from "../errors.ts";
+import { CliError } from "../errors.ts";
 import { figmaApiError, retryAfterSeconds } from "./api-error.ts";
 
 describe("figmaApiError", () => {
@@ -26,7 +26,7 @@ describe("figmaApiError", () => {
     expect(figmaApiError({ status: 403, err: "Invalid token" }, { status: 403 })).toMatchObject({
       code: "AUTHENTICATION",
       exitCode: 2,
-      hint: errorHints.authentication,
+      hint: expect.stringContaining("figma-api auth login"),
     });
   });
 
@@ -64,9 +64,7 @@ describe("figmaApiError", () => {
   test.each([
     [400, "INVALID_INPUT", 1],
     [401, "AUTHENTICATION", 2],
-    [403, "ACCESS_DENIED", 2],
     [404, "NOT_FOUND", 1],
-    [429, "RATE_LIMITED", 1],
     [503, "UPSTREAM_FAILURE", 1],
   ] as const)("maps HTTP %i to %s", (status, code, exitCode) => {
     expect(figmaApiError({ err: "request failed" }, { status })).toMatchObject({

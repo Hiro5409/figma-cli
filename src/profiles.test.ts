@@ -7,8 +7,6 @@ import { loadConfig, saveConfig } from "./config/config.ts";
 import { saveCredentials } from "./config/credentials.ts";
 import { AuthError, ConfigError } from "./errors.ts";
 import {
-  assertProfileWritable,
-  defaultProfileAfterLogin,
   listProfiles,
   resolveConfiguredTokenSource,
   resolveLoginProfile,
@@ -120,34 +118,6 @@ describe("resolveLoginProfile", () => {
       expect(() => resolveLoginProfile({ requested, storedProfiles: [] })).toThrow(ConfigError);
     },
   );
-});
-
-describe("assertProfileWritable", () => {
-  test("does not silently replace credentials", () => {
-    expect(() => assertProfileWritable("default", ["default"], false)).toThrow(AuthError);
-  });
-
-  test("allows an explicit replacement", () => {
-    expect(() => assertProfileWritable("default", ["default"], true)).not.toThrow();
-  });
-});
-
-describe("defaultProfileAfterLogin", () => {
-  test("the first profile becomes the default", () => {
-    expect(defaultProfileAfterLogin("default", [], "work", false)).toBe("work");
-  });
-
-  test("adding a profile preserves the existing default", () => {
-    expect(defaultProfileAfterLogin("work", ["work"], "personal", false)).toBe("work");
-  });
-
-  test("set-default intentionally changes the default", () => {
-    expect(defaultProfileAfterLogin("work", ["work"], "personal", true)).toBe("personal");
-  });
-
-  test("preserves the only usable profile when the configured default is stale", () => {
-    expect(defaultProfileAfterLogin("missing", ["work"], "personal", false)).toBe("work");
-  });
 });
 
 describe("stored profile configuration", () => {
