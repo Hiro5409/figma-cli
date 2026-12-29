@@ -39,6 +39,8 @@ A figma.com URL holds the IDs these commands take: `https://www.figma.com/design
 
 ## Quick Start
 
+Install [Bun](https://bun.com/docs/installation) 1.3 or later to run `figma-api`.
+
 ```bash
 bunx --package @hiro5409/figma-cli figma-api auth login
 ```

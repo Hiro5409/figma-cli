@@ -35,7 +35,6 @@
   },
   "scripts": {
     "dev": "bun run src/main.ts",
-    "build": "bun build src/main.ts --compile --outfile figma-api",
     "test": "bun test",
     "check": "bun run check:generated && bun run --parallel --no-exit-on-error check:format check:types lint knip test check:package",
     "check:format": "bun fmt --check",

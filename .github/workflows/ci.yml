@@ -72,12 +72,6 @@ jobs:
           bun add "$RUNNER_TEMP"/package/*.tgz
           ./node_modules/@hiro5409/figma-cli/bin/figma-api --version
 
-      - name: Build standalone executable
-        run: bun run build
-
-      - name: Smoke-test standalone executable
-        run: ./figma-api --version
-
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
