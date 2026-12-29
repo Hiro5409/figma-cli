@@ -66,9 +66,9 @@ describe("auth login", () => {
     },
     {
       name: "a stale default falls back to the only stored profile",
-      stored: ["default"],
+      stored: ["personal"],
       active: "missing",
-      expected: "default",
+      expected: "personal",
     },
     {
       name: "--replace updates the stored token",

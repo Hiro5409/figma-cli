@@ -78,6 +78,7 @@ describe("CLI integration", () => {
 
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
+    expect(stderr.trimEnd()).not.toContain("\n");
     const payload = JSON.parse(stderr);
     expect(payload.code).toBe("AUTHENTICATION");
     expect(payload.error).toContain("No credentials found");

@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "bun:test";
+import { setImmediate } from "node:timers/promises";
 
 import { http, HttpResponse } from "msw/http";
 
@@ -18,6 +19,7 @@ beforeAll(() => network.enable());
 afterAll(() => network.disable());
 
 afterEach(() => {
+  vi.useRealTimers();
   network.resetHandlers();
   client.setConfig({
     baseUrl: "https://api.figma.com",
@@ -56,6 +58,29 @@ describe("API client", () => {
       exitCode: 1,
       message: "Figma API error (404): Not found",
     });
+  });
+
+  test("a slow 403 body still identifies a rejected token", async () => {
+    vi.useFakeTimers();
+    const { readable, writable } = new TransformStream<Uint8Array>();
+    network.use(
+      handleGetMe(
+        () =>
+          new HttpResponse(readable, {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    );
+    configureClient("figd_test");
+
+    const result = getMe();
+    await setImmediate();
+    vi.advanceTimersByTime(11_000);
+    const writer = writable.getWriter();
+    await writer.write(new TextEncoder().encode('{"err":"Invalid token"}'));
+    await writer.close();
+    await expect(result).rejects.toMatchObject({ code: "AUTHENTICATION" });
   });
 
   test("retries read-only transient responses", async () => {
@@ -113,25 +138,37 @@ describe("API client", () => {
     expect(leaked).toBe(0);
   });
 
-  test("fails at once when Figma asks to wait longer than a minute", async () => {
+  test.each([
+    { wait: 61, attempts: 1 },
+    { wait: 60, attempts: 2 },
+  ])("reports the rate limit when Retry-After is $wait seconds", async ({ wait, attempts }) => {
+    vi.useFakeTimers();
     let callCount = 0;
     network.use(
       handleGetMe(() => {
         callCount++;
         return HttpResponse.json(
           { status: 429, err: "Rate limit exceeded" },
-          { headers: { "Retry-After": "86400", "X-Figma-Plan-Tier": "starter" }, status: 429 },
+          {
+            headers: { "Retry-After": String(wait), "X-Figma-Plan-Tier": "starter" },
+            status: 429,
+          },
         );
       }),
     );
     configureClient("figd_test");
 
-    await expect(getMe()).rejects.toMatchObject({
+    const result = getMe().catch((error: unknown) => error);
+    for (let minute = 0; minute < 2; minute++) {
+      await setImmediate();
+      vi.advanceTimersByTime(60_000);
+    }
+    expect(await result).toMatchObject({
       code: "RATE_LIMITED",
-      hint: expect.stringContaining("Wait 86400 seconds"),
+      hint: expect.stringContaining(`Wait ${wait} seconds`),
       why: expect.stringContaining("plan tier starter"),
     });
-    expect(callCount).toBe(1);
+    expect(callCount).toBe(attempts);
   });
 
   test.each(["post", "delete"] as const)("never retries %s writes", async (method) => {

@@ -16,20 +16,28 @@ const REQUEST_TIMEOUT_MS = 120_000;
 const apiFetch = Object.assign(
   async (request: Parameters<typeof fetch>[0]) => {
     try {
-      const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      const deadline = performance.now() + REQUEST_TIMEOUT_MS;
+      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       return await ky(request, {
         retry: {
           methods:
             request instanceof Request && !isWrite(request) ? [request.method.toLowerCase()] : [],
           shouldRetry: ({ error }) => {
-            if (!isHTTPError(error) || error.response.status !== 429) return undefined;
+            if (!isHTTPError(error) || error.response.status !== 429) return;
             const wait = retryAfterSeconds(error.response.headers);
-            return wait !== undefined && wait > MAX_RETRY_AFTER_SECONDS ? false : undefined;
+            if (wait === undefined) return;
+            if (wait > MAX_RETRY_AFTER_SECONDS || wait * 1_000 >= deadline - performance.now()) {
+              return false;
+            }
           },
         },
         // The SDK reads the body after fetch returns, so the deadline must outlive the headers.
-        signal: request instanceof Request ? AbortSignal.any([request.signal, deadline]) : deadline,
-        timeout: false,
+        signal:
+          request instanceof Request
+            ? AbortSignal.any([request.signal, timeoutSignal])
+            : timeoutSignal,
+        // Disabling Ky's timeout limits error body reads to ten seconds.
+        timeout: REQUEST_TIMEOUT_MS,
         // A cross-origin redirect would forward X-Figma-Token, which fetch does not strip.
         redirect: "error",
       });

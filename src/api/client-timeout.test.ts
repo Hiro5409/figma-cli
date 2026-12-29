@@ -1,8 +1,9 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, test, vi } from "bun:test";
 
 import { client, configureClient } from "./client.ts";
 
 afterEach(() => {
+  vi.useRealTimers();
   client.setConfig({
     baseUrl: "https://api.figma.com",
     fetch: undefined,
@@ -18,7 +19,7 @@ test.each([
   ["post", "deadline", "OUTCOME_UNKNOWN"],
   ["get", "caller", "UPSTREAM_FAILURE"],
 ] as const)("a %s response body stops when the %s aborts", async (method, source, code) => {
-  const deadline = new AbortController();
+  vi.useFakeTimers();
   const caller = new AbortController();
   let finish: (() => void) | undefined;
   let requests = 0;
@@ -41,12 +42,11 @@ test.each([
       );
     },
   });
-  const timeout = spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
   configureClient("figd_test");
   client.setConfig({ baseUrl: server.url.toString() });
   client.interceptors.response.use((response) => {
     if (source === "deadline") {
-      deadline.abort(new DOMException("Request timed out.", "TimeoutError"));
+      vi.advanceTimersByTime(120_000);
     } else {
       caller.abort();
     }
@@ -60,7 +60,6 @@ test.each([
     });
     expect(requests).toBe(1);
   } finally {
-    timeout.mockRestore();
     await server.stop(true);
   }
 });
