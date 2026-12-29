@@ -40,7 +40,7 @@
     "check": "bun run check:generated && bun run --parallel --no-exit-on-error check:format check:types lint knip test check:package",
     "check:format": "bun fmt --check",
     "check:types": "bun check --no-script",
-    "lint": "oxlint",
+    "lint": "bun lint",
     "knip": "knip",
     "check:package": "publint run --pack bun",
     "check:generated": "bun run generate-types && git diff --exit-code HEAD -- src/types && test -z \"$(git ls-files --others --exclude-standard -- src/types)\"",
@@ -62,8 +62,6 @@
     "@typescript-eslint/types": "8.77.0",
     "knip": "6.58.0",
     "msw": "3.0.13",
-    "oxlint": "1.99.0",
-    "oxlint-tsgolint": "7.1.2000",
     "publint": "0.3.25"
   },
   "overrides": {

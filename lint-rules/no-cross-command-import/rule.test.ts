@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 
-import { runOxlint } from "../test-support.ts";
+import { lintFixtures } from "../test-support.ts";
 
 test("command modules can import locally but not from sibling commands", () => {
   const fixtures = join(import.meta.dir, "fixtures", "src", "commands");
   const valid = [join(fixtures, "comment", "list.valid.ts"), join(fixtures, "setup.test.valid.ts")];
   const invalid = join(fixtures, "comment", "create.invalid.ts");
-  const result = runOxlint("no-cross-command-import", [...valid, invalid]);
+  const result = lintFixtures("no-cross-command-import", [...valid, invalid]);
 
   expect(
     result.diagnostics.filter((diagnostic) =>

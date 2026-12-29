@@ -1,4 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "oxlint": true,
   "ignore": ["src/types/**", "lint-rules/**/fixtures/**"],
 }

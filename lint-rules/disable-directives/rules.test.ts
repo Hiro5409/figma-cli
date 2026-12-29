@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
-import { runOxlint } from "../test-support.ts";
+import { lintFixtures } from "../test-support.ts";
 
 describe("disable directive rules", () => {
   test.each([
@@ -15,7 +15,7 @@ describe("disable directive rules", () => {
   ] as const)(
     "%s accepts valid directives and rejects invalid ones",
     (rule, valid, invalid, count) => {
-      const result = runOxlint(rule, [
+      const result = lintFixtures(rule, [
         join(import.meta.dir, "fixtures", valid),
         join(import.meta.dir, "fixtures", invalid),
       ]);
