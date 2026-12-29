@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 const runaway = () =>
-  HttpResponse.json({ status: 400, err: "The command kept paging" } as never, { status: 400 });
+  HttpResponse.json({ status: 400, err: "The command kept paging" }, { status: 400 });
 
 const versionPages: Record<string, { ids: Array<string>; next?: string }> = {
   first: { ids: ["2422385195020961594", "2422385195020961593"], next: "2422385195020961593" },
@@ -134,7 +134,7 @@ describe("generated API commands", () => {
           pagination: page?.next
             ? { next_page: `https://api.figma.com/v1/files/K/versions?before=${page.next}` }
             : { prev_page: "https://api.figma.com/v1/files/K/versions?after=1" },
-        } as never);
+        });
       }),
     );
 
@@ -180,7 +180,7 @@ describe("generated API commands", () => {
           rows: second ? [{ week: "2" }] : [],
           next_page: !second,
           ...(second ? {} : { cursor }),
-        } as never);
+        });
       }),
     );
 
@@ -198,7 +198,7 @@ describe("generated API commands", () => {
   test("--all fails when Figma reports another page without a cursor", async () => {
     network.use(
       handleGetLibraryAnalyticsComponentActions(() =>
-        HttpResponse.json({ rows: [{}], next_page: true } as never),
+        HttpResponse.json({ rows: [{}], next_page: true }),
       ),
     );
 
@@ -230,7 +230,7 @@ describe("generated API commands", () => {
           status: 200,
           error: false,
           meta: { components, cursor: { after: after + 1 } },
-        } as never);
+        });
       }),
     );
 
@@ -270,7 +270,7 @@ describe("generated API commands", () => {
             cursor: second ? "n3" : "n2",
             has_more: !second,
           },
-        } as never);
+        });
       }),
     );
 
@@ -292,7 +292,7 @@ describe("generated API commands", () => {
       handleGetLibraryAnalyticsComponentActions(({ request }) => {
         requests.push({ url: new URL(request.url) });
         if (requests.length > 2) return runaway();
-        return HttpResponse.json({ rows: [{}], next_page: true, cursor: "same" } as never);
+        return HttpResponse.json({ rows: [{}], next_page: true, cursor: "same" });
       }),
     );
 

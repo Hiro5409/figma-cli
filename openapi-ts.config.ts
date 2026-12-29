@@ -56,7 +56,7 @@ export default defineConfig({
     { name: "@hey-api/typescript", comments: false },
     { name: "@hey-api/client-fetch", throwOnError: true },
     { name: "msw", comments: false },
-    { name: "valibot", comments: false, requests: { shouldExtract: true } },
+    { name: "valibot", comments: false, responses: false, requests: { shouldExtract: true } },
     commands(),
   ],
 });

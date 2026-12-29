@@ -2629,65 +2629,24 @@ export const vGetImagesQuery = v.object({
   use_absolute_bounds: v.optional(v.boolean(), false),
 });
 
-export const vGetImagesResponse = v.object({
-  err: v.null(),
-  images: v.object({}),
-});
-
 export const vGetImageFillsPath = v.object({
   file_key: v.string(),
-});
-
-export const vGetImageFillsResponse = v.object({
-  error: v.literal(false),
-  status: v.picklist([200]),
-  meta: v.object({
-    images: v.record(v.string(), v.pipe(v.string(), v.url())),
-  }),
 });
 
 export const vGetFileMetaPath = v.object({
   file_key: v.string(),
 });
 
-export const vGetFileMetaResponse = v.object({
-  file: v.object({
-    name: v.string(),
-    folder_name: v.optional(v.string()),
-    last_touched_at: v.pipe(v.string(), v.isoTimestamp()),
-    creator: vUser,
-    last_touched_by: v.optional(vUser),
-    thumbnail_url: v.optional(v.string()),
-    editorType: v.picklist(["figma", "figjam", "slides", "buzz", "sites", "make"]),
-    role: v.optional(vRole),
-    link_access: v.optional(vLinkAccess),
-    url: v.optional(v.string()),
-    version: v.optional(v.string()),
-  }),
-});
-
 export const vGetTeamPath = v.object({
   team_id: v.string(),
 });
-
-export const vGetTeamResponse = vTeam;
 
 export const vGetTeamFoldersPath = v.object({
   team_id: v.string(),
 });
 
-export const vGetTeamFoldersResponse = v.object({
-  name: v.string(),
-  folders: v.array(vFolder),
-});
-
 export const vGetFolderFoldersPath = v.object({
   folder_id: v.string(),
-});
-
-export const vGetFolderFoldersResponse = v.object({
-  name: v.string(),
-  folders: v.array(vFolder),
 });
 
 export const vGetFolderFilesPath = v.object({
@@ -2698,39 +2657,8 @@ export const vGetFolderFilesQuery = v.object({
   branch_data: v.optional(v.boolean(), false),
 });
 
-export const vGetFolderFilesResponse = v.object({
-  name: v.string(),
-  files: v.array(
-    v.object({
-      key: v.string(),
-      name: v.string(),
-      thumbnail_url: v.optional(v.string()),
-      last_modified: v.pipe(v.string(), v.isoTimestamp()),
-      branches: v.optional(
-        v.array(
-          v.object({
-            key: v.string(),
-            name: v.string(),
-            thumbnail_url: v.optional(v.string()),
-            last_modified: v.pipe(v.string(), v.isoTimestamp()),
-          }),
-        ),
-      ),
-    }),
-  ),
-});
-
 export const vGetFolderMetaPath = v.object({
   folder_id: v.string(),
-});
-
-export const vGetFolderMetaResponse = v.object({
-  id: v.string(),
-  name: v.string(),
-  thumbnail_url: v.nullable(v.string()),
-  file_count: v.pipe(v.number(), v.integer()),
-  updated_at: v.pipe(v.string(), v.isoTimestamp()),
-  created_at: v.pipe(v.string(), v.isoTimestamp()),
 });
 
 export const vGetFileVersionsPath = v.object({
@@ -2743,21 +2671,12 @@ export const vGetFileVersionsQuery = v.object({
   after: v.optional(v.string()),
 });
 
-export const vGetFileVersionsResponse = v.object({
-  versions: v.array(vVersion),
-  pagination: vResponsePagination,
-});
-
 export const vGetCommentsPath = v.object({
   file_key: v.string(),
 });
 
 export const vGetCommentsQuery = v.object({
   as_md: v.optional(v.boolean()),
-});
-
-export const vGetCommentsResponse = v.object({
-  comments: v.array(vComment),
 });
 
 export const vPostCommentBody = v.object({
@@ -2770,16 +2689,9 @@ export const vPostCommentPath = v.object({
   file_key: v.string(),
 });
 
-export const vPostCommentResponse = vComment;
-
 export const vDeleteCommentPath = v.object({
   file_key: v.string(),
   comment_id: v.string(),
-});
-
-export const vDeleteCommentResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
 });
 
 export const vDeleteCommentReactionPath = v.object({
@@ -2791,11 +2703,6 @@ export const vDeleteCommentReactionQuery = v.object({
   emoji: vEmoji,
 });
 
-export const vDeleteCommentReactionResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-});
-
 export const vGetCommentReactionsPath = v.object({
   file_key: v.string(),
   comment_id: v.string(),
@@ -2803,11 +2710,6 @@ export const vGetCommentReactionsPath = v.object({
 
 export const vGetCommentReactionsQuery = v.object({
   cursor: v.optional(v.string()),
-});
-
-export const vGetCommentReactionsResponse = v.object({
-  reactions: v.array(vReaction),
-  pagination: vResponsePagination,
 });
 
 export const vPostCommentReactionBody = v.object({
@@ -2819,18 +2721,6 @@ export const vPostCommentReactionPath = v.object({
   comment_id: v.string(),
 });
 
-export const vPostCommentReactionResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-});
-
-export const vGetMeResponse = v.intersect([
-  vUser,
-  v.object({
-    email: v.string(),
-  }),
-]);
-
 export const vGetTeamComponentsPath = v.object({
   team_id: v.string(),
 });
@@ -2841,35 +2731,12 @@ export const vGetTeamComponentsQuery = v.object({
   before: v.optional(v.number()),
 });
 
-export const vGetTeamComponentsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    components: v.array(vPublishedComponent),
-    cursor: v.optional(vResponseCursor),
-  }),
-});
-
 export const vGetFileComponentsPath = v.object({
   file_key: v.string(),
 });
 
-export const vGetFileComponentsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    components: v.array(vPublishedComponent),
-  }),
-});
-
 export const vGetComponentPath = v.object({
   key: v.string(),
-});
-
-export const vGetComponentResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: vPublishedComponent,
 });
 
 export const vGetTeamComponentSetsPath = v.object({
@@ -2882,35 +2749,12 @@ export const vGetTeamComponentSetsQuery = v.object({
   before: v.optional(v.number()),
 });
 
-export const vGetTeamComponentSetsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    component_sets: v.array(vPublishedComponentSet),
-    cursor: v.optional(vResponseCursor),
-  }),
-});
-
 export const vGetFileComponentSetsPath = v.object({
   file_key: v.string(),
 });
 
-export const vGetFileComponentSetsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    component_sets: v.array(vPublishedComponentSet),
-  }),
-});
-
 export const vGetComponentSetPath = v.object({
   key: v.string(),
-});
-
-export const vGetComponentSetResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: vPublishedComponentSet,
 });
 
 export const vGetTeamStylesPath = v.object({
@@ -2923,35 +2767,12 @@ export const vGetTeamStylesQuery = v.object({
   before: v.optional(v.number()),
 });
 
-export const vGetTeamStylesResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    styles: v.array(vPublishedStyle),
-    cursor: v.optional(vResponseCursor),
-  }),
-});
-
 export const vGetFileStylesPath = v.object({
   file_key: v.string(),
 });
 
-export const vGetFileStylesResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    styles: v.array(vPublishedStyle),
-  }),
-});
-
 export const vGetStylePath = v.object({
   key: v.string(),
-});
-
-export const vGetStyleResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: vPublishedStyle,
 });
 
 export const vGetWebhooksQuery = v.object({
@@ -2959,11 +2780,6 @@ export const vGetWebhooksQuery = v.object({
   context_id: v.optional(v.string()),
   plan_api_id: v.optional(v.string()),
   cursor: v.optional(v.string()),
-});
-
-export const vGetWebhooksResponse = v.object({
-  webhooks: v.array(vWebhookV2),
-  pagination: v.optional(vResponsePagination),
 });
 
 export const vPostWebhookBody = v.object({
@@ -2977,19 +2793,13 @@ export const vPostWebhookBody = v.object({
   description: v.optional(v.string()),
 });
 
-export const vPostWebhookResponse = vWebhookV2;
-
 export const vDeleteWebhookPath = v.object({
   webhook_id: v.string(),
 });
 
-export const vDeleteWebhookResponse = vWebhookV2;
-
 export const vGetWebhookPath = v.object({
   webhook_id: v.string(),
 });
-
-export const vGetWebhookResponse = vWebhookV2;
 
 export const vPutWebhookBody = v.object({
   event_type: v.optional(vWebhookV2Event),
@@ -3003,14 +2813,8 @@ export const vPutWebhookPath = v.object({
   webhook_id: v.string(),
 });
 
-export const vPutWebhookResponse = vWebhookV2;
-
 export const vGetWebhookRequestsPath = v.object({
   webhook_id: v.string(),
-});
-
-export const vGetWebhookRequestsResponse = v.object({
-  requests: v.array(vWebhookV2Request),
 });
 
 export const vGetActivityLogsQuery = v.object({
@@ -3019,18 +2823,6 @@ export const vGetActivityLogsQuery = v.object({
   end_time: v.optional(v.number()),
   limit: v.optional(v.number()),
   order: v.optional(v.picklist(["asc", "desc"]), "asc"),
-});
-
-export const vGetActivityLogsResponse = v.object({
-  status: v.optional(v.picklist([200])),
-  error: v.optional(v.literal(false)),
-  meta: v.optional(
-    v.object({
-      activity_logs: v.optional(v.array(vActivityLog)),
-      cursor: v.optional(v.string()),
-      next_page: v.optional(v.boolean()),
-    }),
-  ),
 });
 
 export const vGetDeveloperLogsBody = v.object({
@@ -3045,28 +2837,12 @@ export const vGetDeveloperLogsBody = v.object({
   cursor: v.optional(v.string()),
 });
 
-export const vGetDeveloperLogsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    items: v.array(vDeveloperLog),
-    cursor: v.nullish(v.string()),
-    has_more: v.boolean(),
-  }),
-});
-
 export const vGetAiUsageDailyQuery = v.object({
   start_date: v.string(),
   end_date: v.string(),
   user_email: v.optional(v.string()),
   limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(1000)), 1000),
   cursor: v.optional(v.string()),
-});
-
-export const vGetAiUsageDailyResponse = v.object({
-  rows: v.array(vAiUsageDailyRow),
-  next_cursor: v.string(),
-  has_next_page: v.boolean(),
 });
 
 export const vGetPaymentsQuery = v.object({
@@ -3077,36 +2853,12 @@ export const vGetPaymentsQuery = v.object({
   widget_id: v.optional(v.string()),
 });
 
-export const vGetPaymentsResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: vPaymentInformation,
-});
-
 export const vGetLocalVariablesPath = v.object({
   file_key: v.string(),
 });
 
-export const vGetLocalVariablesResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    variables: v.object({}),
-    variableCollections: v.object({}),
-  }),
-});
-
 export const vGetPublishedVariablesPath = v.object({
   file_key: v.string(),
-});
-
-export const vGetPublishedVariablesResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    variables: v.object({}),
-    variableCollections: v.object({}),
-  }),
 });
 
 export const vPostVariablesBody = v.object({
@@ -3120,24 +2872,12 @@ export const vPostVariablesPath = v.object({
   file_key: v.string(),
 });
 
-export const vPostVariablesResponse = v.object({
-  status: v.picklist([200]),
-  error: v.literal(false),
-  meta: v.object({
-    tempIdToRealId: v.record(v.string(), v.string()),
-  }),
-});
-
 export const vGetDevResourcesPath = v.object({
   file_key: v.string(),
 });
 
 export const vGetDevResourcesQuery = v.object({
   node_ids: v.optional(v.string()),
-});
-
-export const vGetDevResourcesResponse = v.object({
-  dev_resources: v.array(vDevResource),
 });
 
 export const vPostDevResourcesBody = v.object({
@@ -3151,19 +2891,6 @@ export const vPostDevResourcesBody = v.object({
   ),
 });
 
-export const vPostDevResourcesResponse = v.object({
-  links_created: v.array(vDevResource),
-  errors: v.optional(
-    v.array(
-      v.object({
-        file_key: v.nullish(v.string()),
-        node_id: v.nullish(v.string()),
-        error: v.string(),
-      }),
-    ),
-  ),
-});
-
 export const vPutDevResourcesBody = v.object({
   dev_resources: v.array(
     v.object({
@@ -3171,18 +2898,6 @@ export const vPutDevResourcesBody = v.object({
       name: v.optional(v.string()),
       url: v.optional(v.string()),
     }),
-  ),
-});
-
-export const vPutDevResourcesResponse = v.object({
-  links_updated: v.optional(v.array(vDevResource)),
-  errors: v.optional(
-    v.array(
-      v.object({
-        id: v.optional(v.string()),
-        error: v.string(),
-      }),
-    ),
   ),
 });
 
@@ -3202,15 +2917,6 @@ export const vGetLibraryAnalyticsComponentActionsQuery = v.object({
   end_date: v.optional(v.string()),
 });
 
-export const vGetLibraryAnalyticsComponentActionsResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsComponentActionsByAsset),
-    v.array(vLibraryAnalyticsComponentActionsByTeam),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
-});
-
 export const vGetLibraryAnalyticsComponentUsagesPath = v.object({
   file_key: v.string(),
 });
@@ -3218,15 +2924,6 @@ export const vGetLibraryAnalyticsComponentUsagesPath = v.object({
 export const vGetLibraryAnalyticsComponentUsagesQuery = v.object({
   cursor: v.optional(v.string()),
   group_by: v.picklist(["component", "file"]),
-});
-
-export const vGetLibraryAnalyticsComponentUsagesResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsComponentUsagesByAsset),
-    v.array(vLibraryAnalyticsComponentUsagesByFile),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
 });
 
 export const vGetLibraryAnalyticsStyleActionsPath = v.object({
@@ -3240,15 +2937,6 @@ export const vGetLibraryAnalyticsStyleActionsQuery = v.object({
   end_date: v.optional(v.string()),
 });
 
-export const vGetLibraryAnalyticsStyleActionsResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsStyleActionsByAsset),
-    v.array(vLibraryAnalyticsStyleActionsByTeam),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
-});
-
 export const vGetLibraryAnalyticsStyleUsagesPath = v.object({
   file_key: v.string(),
 });
@@ -3256,15 +2944,6 @@ export const vGetLibraryAnalyticsStyleUsagesPath = v.object({
 export const vGetLibraryAnalyticsStyleUsagesQuery = v.object({
   cursor: v.optional(v.string()),
   group_by: v.picklist(["style", "file"]),
-});
-
-export const vGetLibraryAnalyticsStyleUsagesResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsStyleUsagesByAsset),
-    v.array(vLibraryAnalyticsStyleUsagesByFile),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
 });
 
 export const vGetLibraryAnalyticsVariableActionsPath = v.object({
@@ -3278,15 +2957,6 @@ export const vGetLibraryAnalyticsVariableActionsQuery = v.object({
   end_date: v.optional(v.string()),
 });
 
-export const vGetLibraryAnalyticsVariableActionsResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsVariableActionsByAsset),
-    v.array(vLibraryAnalyticsVariableActionsByTeam),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
-});
-
 export const vGetLibraryAnalyticsVariableUsagesPath = v.object({
   file_key: v.string(),
 });
@@ -3296,38 +2966,10 @@ export const vGetLibraryAnalyticsVariableUsagesQuery = v.object({
   group_by: v.picklist(["variable", "file"]),
 });
 
-export const vGetLibraryAnalyticsVariableUsagesResponse = v.object({
-  rows: v.union([
-    v.array(vLibraryAnalyticsVariableUsagesByAsset),
-    v.array(vLibraryAnalyticsVariableUsagesByFile),
-  ]),
-  next_page: v.boolean(),
-  cursor: v.optional(v.string()),
-});
-
 export const vGetOEmbedQuery = v.object({
   url: v.string(),
   maxwidth: v.optional(v.pipe(v.number(), v.integer()), 800),
   maxheight: v.optional(v.pipe(v.number(), v.integer()), 450),
-});
-
-export const vGetOEmbedResponse = v.object({
-  version: v.string(),
-  type: v.string(),
-  title: v.string(),
-  key: v.optional(v.string()),
-  url: v.string(),
-  provider_name: v.string(),
-  provider_url: v.string(),
-  cache_age: v.pipe(v.number(), v.integer()),
-  width: v.pipe(v.number(), v.integer()),
-  height: v.pipe(v.number(), v.integer()),
-  html: v.string(),
-  is_published_site: v.optional(v.boolean()),
-  folder_name: v.optional(v.string()),
-  thumbnail_url: v.optional(v.string()),
-  thumbnail_width: v.optional(v.pipe(v.number(), v.integer())),
-  thumbnail_height: v.optional(v.pipe(v.number(), v.integer())),
 });
 
 export const vGetFilePath = v.object({
@@ -3343,32 +2985,6 @@ export const vGetFileQuery = v.object({
   branch_data: v.optional(v.boolean(), false),
 });
 
-export const vGetFileResponse = v.object({
-  name: v.string(),
-  role: vRole,
-  lastModified: v.pipe(v.string(), v.isoTimestamp()),
-  editorType: v.picklist(["figma", "figjam"]),
-  thumbnailUrl: v.optional(v.string()),
-  version: v.string(),
-  document: vDocumentNode,
-  components: v.object({}),
-  componentSets: v.object({}),
-  schemaVersion: v.optional(v.number(), 0),
-  styles: v.object({}),
-  linkAccess: v.optional(v.string()),
-  mainFileKey: v.optional(v.string()),
-  branches: v.optional(
-    v.array(
-      v.object({
-        key: v.string(),
-        name: v.string(),
-        thumbnail_url: v.string(),
-        last_modified: v.pipe(v.string(), v.isoTimestamp()),
-      }),
-    ),
-  ),
-});
-
 export const vGetFileNodesPath = v.object({
   file_key: v.string(),
 });
@@ -3379,25 +2995,6 @@ export const vGetFileNodesQuery = v.object({
   depth: v.optional(v.number()),
   geometry: v.optional(v.string()),
   plugin_data: v.optional(v.string()),
-});
-
-export const vGetFileNodesResponse = v.object({
-  name: v.string(),
-  role: vRole,
-  lastModified: v.pipe(v.string(), v.isoTimestamp()),
-  editorType: v.picklist(["figma", "figjam"]),
-  thumbnailUrl: v.string(),
-  version: v.string(),
-  nodes: v.record(
-    v.string(),
-    v.object({
-      document: vNode,
-      components: v.object({}),
-      componentSets: v.object({}),
-      schemaVersion: v.optional(v.number(), 0),
-      styles: v.object({}),
-    }),
-  ),
 });
 
 export const vGetImagesData = v.object({

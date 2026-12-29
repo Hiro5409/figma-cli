@@ -9,7 +9,7 @@ import { handleGetFile } from "./types/figma/msw.gen.ts";
 
 const network = createNetwork(
   handleGetFile(({ request }) =>
-    HttpResponse.json({ version: new URL(request.url).searchParams.get("version") } as never),
+    HttpResponse.json({ version: new URL(request.url).searchParams.get("version") }),
   ),
 );
 useStoredToken("cli");

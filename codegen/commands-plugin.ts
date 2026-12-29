@@ -3,6 +3,7 @@ import {
   type DefinePlugin,
   definePluginConfig,
   type IR,
+  type OpenApi,
   type Plugin,
 } from "@hey-api/openapi-ts";
 
@@ -18,21 +19,15 @@ function resolve(plugin: CommandsPlugin["Instance"], schema: IR.SchemaObject): I
   return current;
 }
 
-function types(plugin: CommandsPlugin["Instance"], schema: IR.SchemaObject): Set<string> {
-  const resolved = resolve(plugin, schema);
-  if (resolved.logicalOperator && resolved.items) {
-    return new Set(resolved.items.flatMap((item) => [...types(plugin, item)]));
-  }
-  return new Set(resolved.type ? [resolved.type] : []);
-}
-
-function property(
+function hasType(
   plugin: CommandsPlugin["Instance"],
-  schema: IR.SchemaObject | undefined,
-  name: string,
-): IR.SchemaObject | undefined {
-  const field = schema ? resolve(plugin, schema).properties?.[name] : undefined;
-  return field ? resolve(plugin, field) : undefined;
+  schema: IR.SchemaObject,
+  type: string,
+): boolean {
+  const resolved = resolve(plugin, schema);
+  if (resolved.logicalOperator)
+    return resolved.items?.some((item) => hasType(plugin, item, type)) ?? false;
+  return resolved.type === type;
 }
 
 function scalarType(schema: IR.SchemaObject): ParamType {
@@ -114,29 +109,14 @@ function parameterValue(plugin: CommandsPlugin["Instance"], parameter: IR.Parame
   };
 }
 
-function objectBranches(
-  plugin: CommandsPlugin["Instance"],
-  schema: IR.SchemaObject,
-): Array<IR.SchemaObject> {
-  const resolved = resolve(plugin, schema);
-  if (resolved.logicalOperator && resolved.items) {
-    return resolved.items.flatMap((item) => objectBranches(plugin, item));
+function bodyFields(schema: IR.SchemaObject, operation: IR.OperationObject) {
+  if (!schema.properties || schema.logicalOperator) {
+    throw new Error(`Review the request body of ${operation.method} ${operation.path}`);
   }
-  return resolved.properties ? [resolved] : [];
-}
-
-function bodyFields(branches: ReadonlyArray<IR.SchemaObject>) {
-  const fields = new Map<string, { name: string; required: boolean }>();
-  for (const branch of branches) {
-    for (const name of Object.keys(branch.properties ?? {})) {
-      if (fields.has(name)) continue;
-      fields.set(name, {
-        name,
-        required: branches.length === 1 && (branch.required?.includes(name) ?? false),
-      });
-    }
-  }
-  return [...fields.values()];
+  return Object.keys(schema.properties).map((name) => ({
+    name,
+    required: schema.required?.includes(name) ?? false,
+  }));
 }
 
 function successResponse(operation: IR.OperationObject) {
@@ -156,56 +136,50 @@ function assertJson(operation: IR.OperationObject) {
 function paging(
   plugin: CommandsPlugin["Instance"],
   operation: IR.OperationObject,
-  branches: ReadonlyArray<IR.SchemaObject>,
+  body: IR.SchemaObject | undefined,
 ) {
-  const success = successResponse(operation);
-  const response = success ? resolve(plugin, success.schema) : undefined;
+  const fields = (schema?: IR.SchemaObject) =>
+    schema ? (resolve(plugin, schema).properties ?? {}) : {};
+  const root = fields(successResponse(operation)?.schema);
+  const meta = fields(root.meta);
   const query = operation.parameters?.query ?? {};
-  const bodyCursor = branches.some((branch) => branch.properties?.cursor);
   const where = `${operation.method} ${operation.path}`;
-  const meta = property(plugin, response, "meta");
-
-  let container: [Path, IR.SchemaObject | undefined];
+  const url = !!fields(root.pagination).next_page;
+  let at: Path = [];
   let next: Path;
-  let url = false;
   let cursor: { name: string; location: "query" | "body" } | undefined;
-  if (property(plugin, property(plugin, response, "pagination"), "next_page")) {
-    container = [[], response];
+
+  if (url) {
     next = ["pagination", "next_page"];
-    url = true;
     if (query.cursor) cursor = { name: "cursor", location: "query" };
-  } else if (query.cursor || bodyCursor) {
-    const found = (
-      [
-        [[], response],
-        [["meta"], meta],
-      ] as const
-    ).flatMap(([at, schema]) =>
-      ["next_cursor", "cursor"]
-        .filter((name) => types(plugin, property(plugin, schema, name) ?? {}).has("string"))
-        .map((name) => ({ at: [...at], schema, name })),
-    )[0];
-    if (!found) throw new Error(`Cannot find the next cursor of ${where}`);
-    container = [found.at, found.schema];
-    next = [...found.at, found.name];
+  } else if (query.cursor || body?.properties?.cursor) {
+    const cursorKey = (properties: typeof root) =>
+      ["next_cursor", "cursor"].find((name) => {
+        const value = properties[name];
+        return value && hasType(plugin, value, "string");
+      });
+    const rootKey = cursorKey(root);
+    const key = rootKey ?? cursorKey(meta);
+    if (!key) throw new Error(`Cannot find the next cursor of ${where}`);
+    if (!rootKey) at = ["meta"];
+    next = [...at, key];
     cursor = { name: "cursor", location: query.cursor ? "query" : "body" };
-  } else if (query.after && property(plugin, property(plugin, meta, "cursor"), "after")) {
-    container = [["meta"], meta];
+  } else if (query.after && fields(meta.cursor).after) {
+    at = ["meta"];
     next = ["meta", "cursor", "after"];
     cursor = { name: "after", location: "query" };
   } else {
-    return undefined;
+    return;
   }
 
-  const [at, schema] = container;
-  const fields = Object.entries(resolve(plugin, schema ?? {}).properties ?? {});
-  const lists = fields.filter(([, field]) => types(plugin, field).has("array"));
+  const entries = Object.entries(at.length ? meta : root);
+  const lists = entries.filter(([, value]) => hasType(plugin, value, "array"));
   const list = lists.length === 1 ? lists[0]?.[0] : undefined;
   if (!list) throw new Error(`Cannot find the list in ${where}`);
-  const more = fields.find(
-    ([name, field]) =>
+  const more = entries.find(
+    ([name, value]) =>
       ["has_more", "has_next_page", "next_page"].includes(name) &&
-      types(plugin, field).has("boolean"),
+      hasType(plugin, value, "boolean"),
   )?.[0];
   return {
     items: [...at, list],
@@ -217,33 +191,18 @@ function paging(
   };
 }
 
-function lookup(value: unknown, key: string): unknown {
-  if (typeof value !== "object" || value === null) return undefined;
-  const result: unknown = Reflect.get(value, key);
-  return result;
-}
-
 function access(plugin: CommandsPlugin["Instance"], operation: IR.OperationObject): string {
-  const spec: unknown = plugin.context.spec;
-  const security = lookup(
-    lookup(lookup(lookup(spec, "paths"), operation.path), operation.method),
-    "security",
-  );
-  const schemes = (Array.isArray(security) ? security : []).flatMap((requirement: unknown) =>
-    typeof requirement === "object" && requirement !== null ? Object.entries(requirement) : [],
-  );
+  const paths = plugin.context.resolveRef<OpenApi.V3_1_X["paths"]>("#/paths");
+  const security = paths?.[operation.path]?.[operation.method]?.security ?? [];
   // Figma deprecates files:read in favor of the narrower scopes listed beside it.
   const scopes = new Set(
-    schemes.flatMap(([name, list]: [string, unknown]) =>
-      name.includes("OAuth") && Array.isArray(list)
-        ? list.filter(
-            (scope): scope is string => typeof scope === "string" && scope !== "files:read",
-          )
-        : [],
+    security.flatMap((scheme) =>
+      Object.entries(scheme).flatMap(([name, values]) => (name.includes("OAuth") ? values : [])),
     ),
   );
+  scopes.delete("files:read");
   const notes = [
-    ...(schemes.some(([name]) => name === "PersonalAccessToken") ? [] : ["plan access token"]),
+    ...(security.some((scheme) => "PersonalAccessToken" in scheme) ? [] : ["plan access token"]),
     ...(scopes.size ? [`scope: ${[...scopes].join(", ")}`] : []),
   ];
   return notes.length ? ` (${notes.join("; ")})` : "";
@@ -265,8 +224,8 @@ const handler: CommandsPlugin["Handler"] = ({ plugin }) => {
       ...Object.values(operation.parameters?.path ?? {}),
       ...Object.values(operation.parameters?.query ?? {}),
     ];
-    const branches = operation.body ? objectBranches(plugin, operation.body.schema) : [];
-    const paged = paging(plugin, operation, branches);
+    const body = operation.body ? resolve(plugin, operation.body.schema) : undefined;
+    const paged = paging(plugin, operation, body);
     const key = `${operation.method.toUpperCase()} ${operation.path}`;
     if (key in NAMES) named.add(key);
     const metadata = {
@@ -277,11 +236,11 @@ const handler: CommandsPlugin["Handler"] = ({ plugin }) => {
       method: operation.method.toUpperCase(),
       path: operation.path,
       parameters: parameters.map((parameter) => parameterValue(plugin, parameter)),
-      ...(operation.body
+      ...(body && operation.body
         ? {
             body: {
               required: operation.body.required ?? false,
-              fields: bodyFields(branches),
+              fields: bodyFields(body, operation),
             },
           }
         : {}),
