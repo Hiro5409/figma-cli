@@ -50,7 +50,7 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "@valibot/to-json-schema": "^1.8.0",
-    "gunshi": "1.0.0-rc.13",
+    "gunshi": "1.0.0",
     "ky": "2.3.0",
     "valibot": "^1.5.0"
   },
@@ -58,8 +58,8 @@
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
     "@mswjs/interceptors": "0.45.15",
     "@types/bun": "1.5.0",
-    "@typescript-eslint/types": "8.77.0",
-    "knip": "6.58.0",
+    "@typescript-eslint/types": "8.79.0",
+    "knip": "6.59.0",
     "msw": "3.0.13",
     "publint": "0.3.25"
   },
